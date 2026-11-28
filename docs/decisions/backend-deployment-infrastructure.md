@@ -14,9 +14,9 @@
 - 백엔드는 AWS EC2 단일 서버에 배포합니다.
 - 애플리케이션은 Spring Boot JAR로 실행합니다.
 - 데이터베이스는 같은 EC2 내부의 MySQL로 운영합니다.
-- 공개 DNS와 외부 프록시는 Cloudflare를 사용합니다.
+- 공개 DNS는 Cloudflare에서 관리합니다. `api.matchuri.com`은 DNS Only로 설정하고, API 요청은 EC2의 Nginx가 직접 받습니다.
 - 배포 자동화는 GitHub Actions를 사용합니다.
-- Frontend는 Vercel에 별도 배포합니다.
+- 프론트엔드 도메인 `www.matchuri.com`은 DNS Only로 설정하고, 웹 요청은 Vercel로 직접 전달합니다.
 
 ## 왜 지금 배포 인프라를 먼저 정하는가
 
@@ -38,7 +38,8 @@
 
 - `GitHub`: 소스 저장소와 배포 트리거 관리
 - `GitHub Actions`: 백엔드 빌드, 테스트, 배포 자동화
-- `Cloudflare`: `matchuri.com` DNS와 `api.matchuri.com` 외부 프록시
+- `Cloudflare`: `matchuri.com`의 DNS 관리
+- `Vercel`: 프론트엔드 배포와 정적 리소스 전송
 - `EC2`: 백엔드 애플리케이션과 MySQL이 함께 동작하는 단일 서버
 - `Nginx`: 외부 요청 수신과 Spring Boot 애플리케이션 프록시
 - `Spring Boot JAR`: 실제 API 런타임
@@ -47,11 +48,15 @@
 
 ### 요청 흐름
 
-1. 사용자가 Vercel에 배포된 프론트엔드에 접속합니다.
+1. 브라우저가 `www.matchuri.com`을 DNS로 조회한 후 Vercel에 직접 접속합니다.
 2. 프론트엔드는 `api.matchuri.com`으로 API를 호출합니다.
-3. Cloudflare가 DNS와 외부 프록시 경계에서 요청을 받아 EC2 origin으로 전달합니다.
-4. EC2의 `Nginx`가 요청을 받아 Spring Boot 애플리케이션으로 전달합니다.
+3. 브라우저가 `api.matchuri.com`을 DNS로 조회한 후 EC2의 Nginx에 HTTPS로 직접 연결합니다.
+4. Nginx가 TLS 연결을 종료하고 Spring Boot의 내부 포트로 요청을 전달합니다.
 5. Spring Boot 애플리케이션은 동일 서버 내부 MySQL에 접근합니다.
+
+### 프론트엔드 배포 경로
+
+2026-10-12, 특정 공용 Wi-Fi에서 Cloudflare 프록시에 캐시된 프론트엔드 정적 리소스를 내려받는 데 수십 초가 걸렸습니다. `www.matchuri.com`을 DNS Only로 전환해 Vercel CDN에 직접 연결한 뒤, 같은 환경에서 정적 리소스 다운로드와 페이지 로딩이 빨라진 것을 확인했습니다.
 
 ## 운영 방식 기본안
 
@@ -80,15 +85,12 @@
 ### Cloudflare
 
 - `matchuri.com`의 authoritative DNS를 관리합니다.
-- `api.matchuri.com`을 proxied record로 운영해 외부 요청의 첫 경계가 됩니다.
-- 브라우저와의 TLS 연결을 edge에서 종료하고 EC2 origin에는 HTTPS로 요청을 전달합니다.
-- 외부 health 실패 시 Cloudflare/DNS 구간과 EC2 origin 구간을 분리해 진단합니다.
-- Cloudflare가 origin 자체의 health, 애플리케이션 로그 또는 EC2 자원 감시를 대신한다고 보지 않습니다.
+- `www.matchuri.com`과 `api.matchuri.com`은 DNS Only로 운영합니다.
 
 ### Nginx
 
-- 외부 진입점 역할을 맡습니다.
-- Cloudflare에서 전달된 HTTPS origin 연결의 종료 지점으로 사용합니다.
+- `api.matchuri.com`의 공개 HTTPS 진입점으로서 클라이언트의 TLS 연결을 종료합니다.
+- API 요청을 같은 서버의 Spring Boot 내부 포트로 전달합니다.
 - 향후 정적 에러 페이지, 기본 접근 제어, 요청 제한 같은 최소 운영 기능을 붙이기 쉽습니다.
 
 ### systemd
@@ -150,7 +152,7 @@
 
 - EC2 단일 서버
 - EC2 내부 MySQL
-- Cloudflare DNS + proxied API record
+- Cloudflare DNS 및 `www.matchuri.com`, `api.matchuri.com`의 DNS Only 레코드
 - GitHub Actions 기반 자동화
 - Spring Boot JAR 배포
 - Nginx + systemd 조합
@@ -169,7 +171,7 @@
 ## 운영 성공 기준
 
 - 프론트엔드가 호출 가능한 공개 백엔드 엔드포인트가 있다.
-- Cloudflare 경유 외부 health와 EC2 내부 health를 구분해 확인할 수 있다.
+- Nginx를 경유하는 공개 API health와 EC2에서 Spring Boot를 직접 호출하는 내부 health를 구분해 확인할 수 있다.
 - 배포 절차가 문서와 자동화 기준으로 반복 가능하다.
 - 환경 변수와 시크릿 주입 기준이 정리되어 있다.
 - 장애 시 1차 확인 순서와 복구 기준이 있다.
