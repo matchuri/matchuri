@@ -1,6 +1,6 @@
 # 메뉴 시드 추천 커버리지
 
-`MenuSeedCoverageAudit`는 `seed/reference-data.json`을 읽고 실제 회원 개인 추천 알고리즘 `v1.3`으로 후보 부족을 검사합니다. 점수 계산을 별도로 복제하지 않으며, 운영 DB가 아닌 저장소의 시드를 검사합니다. 추천 점수의 의미는 [추천 점수 계약](./recommendation-scoring.md)을 봅니다.
+`MenuSeedCoverageAudit`는 `seed/reference-data.json`을 읽고 현재 회원 개인 추천 알고리즘으로 후보 부족을 검사합니다. 점수 계산을 별도로 복제하지 않으며, 운영 DB가 아닌 저장소의 시드를 검사합니다. 추천 점수와 후보 선정 방식은 [추천 점수 계약](./recommendation-scoring.md)을 봅니다.
 
 ## 실행
 
@@ -28,7 +28,9 @@
 
 보고서는 프로필별 후보 수와 메뉴 코드, 기준 미달 수량, `SKIP` 이후 후보, 미태깅 메뉴, 희소 태그, 미지원 사유를 제공합니다. 실행 결과의 수량은 보고서를 기준으로 확인합니다.
 
-`src/main/resources/seed/reference-data.json`의 메뉴 코드·태그·재료를 변경하면 이 검사를 다시 실행합니다. 검사기는 시드 순서에 따라 임시 ID를 부여하고 코드·태그·재료 관계를 복원해 실제 알고리즘에 전달합니다. 동점의 ID 정렬은 임시 ID를 따르므로 운영 DB의 메뉴 순서와 동일하다고 보장하지 않습니다.
+이 감사는 선택 이력 없이 최초 추천과 재요청을 실행하며, `v1.5`의 3위 조정이 적용되면 선정된 후보의 원래 점수를 보고합니다. 선택 이력과 점수 차이 경계 조건은 알고리즘 테스트에서 검증합니다.
+
+`src/main/resources/seed/reference-data.json`의 메뉴 코드·태그·재료를 변경하면 이 검사를 다시 실행합니다. 검사기는 시드 순서에 따라 임시 ID를 부여하고 코드·태그·재료 관계를 복원해 실제 알고리즘에 전달합니다. 메뉴 ID로 동점을 가르는 경우 시드 임시 ID와 운영 DB ID에 따라 결과가 달라질 수 있습니다.
 
 기계적인 검사 기준은 `src/test/java/matchuri/backend/infra/seed/coverage/MenuSeedCoverageAudit.java`와 fixture를 기준으로 유지합니다. 이 검사는 실제 API에서의 카테고리 조회·후보 저장을 검증하는 통합 테스트와 함께 사용합니다.
 

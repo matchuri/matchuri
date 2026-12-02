@@ -1,145 +1,40 @@
-# SSE 프론트 연동 가이드
+# SSE 프론트 연동
 
-이 문서는 팀원이 Matchuri의 1차 실시간 기능을 이해하고 프론트에서 테스트할 수 있도록 정리한 공유 자료입니다.
-상세 API 계약은 [실시간 이벤트 API](./realtime.md)를 기준으로 봅니다.
+준비·투표·확정은 HTTP API로 요청합니다. 서버는 관련 회원에게 SSE로 변경을 알리고 화면은 필요한 값을 반영하거나 REST로 최신 상태를 조회합니다. 현재 요구가 단방향 알림이므로 SSE를 선택했습니다. 양방향 메시징·접속 상태 추적·다중 인스턴스가 필요해지면 전송 방식을 재검토합니다. [서버 이벤트·전송 계약](./realtime.md)
 
-## 한 줄 요약
+## 화면이 여는 연결
 
-Matchuri 1차 실시간 기능은 WebSocket이 아니라 SSE(Server-Sent Events)를 사용합니다.
-클라이언트가 서버로 실시간 메시지를 보내는 구조가 아니라, 기존 HTTP API 성공 후 서버가 관련 사용자에게 이벤트를 밀어주는 구조입니다.
+| 연결 | 진입점 | 수명과 오류 처리 |
+| --- | --- | --- |
+| 개인 | `MyRealtimeEventsInitializer.tsx` → `useMyRealtimeEvents.ts` → `myRealtimeClient.ts` | 로그인·온보딩 완료 후 공통 영역에서 연결합니다. 오류는 기록하고 네트워크 재연결은 polyfill에 맡깁니다. |
+| 그룹 | 그룹 상세·준비·투표 화면 → `useGroupRealtimeEvents.ts` → `groupRealtimeClient.ts` | 활성 그룹 멤버의 화면에서 연결합니다. 오류를 Sentry·로그에 기록하고 연결을 닫습니다. 재진입·새로고침 또는 effect 재실행 시 새로 연결합니다. |
+| 수동 테스트 | 로그인 후 `/realtime-lab` → `useRealtimeEventStream.ts` → `realtimeSseClient.ts` | 화면에서 직접 연결·종료하고 이벤트와 오류 메시지를 확인합니다. 오류 후에는 수동으로 다시 연결합니다. |
 
-## 왜 SSE인가
+서비스 client는 FE의 `src/infrastructure/sse/`에 있습니다. 개인 hook과 초기화 컴포넌트는 `src/features/realtime/`, 그룹 hook은 `src/features/group/` 아래에 있습니다. 두 client는 `EventSourcePolyfill`로 Bearer 헤더를 전달하고 60초 heartbeat 제한을 둡니다. 서버 기본 heartbeat는 30초, 연결 제한은 30분입니다. hook은 해제 시 연결을 닫으며 token·groupId·callback 등 해당 effect의 의존성이 달라지면 새로 연결합니다.
 
-- 현재 요구사항은 대부분 단방향 알림입니다.
-- 투표, 준비 완료, 최종 확정 같은 상태 변경은 이미 HTTP API가 담당합니다.
-- 프론트는 실시간 이벤트를 받으면 화면 상태를 갱신하거나 기존 조회 API로 최신 데이터를 다시 가져오면 됩니다.
-- WebSocket/STOMP는 양방향 메시징, 정확한 presence, 다중 인스턴스 동기화가 필요해질 때 재검토합니다.
+## 이벤트별 화면 처리
 
-## 연결 API
-
-### 개인 스트림
-
-```http
-GET /api/v1/realtime/events
-Authorization: Bearer {accessToken}
-Accept: text/event-stream
-```
-
-용도:
-
-- 그룹 초대 수신
-- 그룹장 전용 전원 투표 완료 알림
-
-### 그룹 스트림
-
-```http
-GET /api/v1/groups/{groupId}/realtime/events
-Authorization: Bearer {accessToken}
-Accept: text/event-stream
-```
-
-용도:
-
-- 멤버 참여/탈퇴 알림
-- 그룹 삭제 알림
-- 그룹 추천 시작
-- 준비 상태 갱신
-- 후보 생성
-- 투표 진행률 갱신
-- 최종 확정
-
-## 프론트 구현 포인트
-
-브라우저 기본 `EventSource`는 `Authorization` 헤더를 직접 붙일 수 없습니다.
-현재 서비스 화면은 `event-source-polyfill`의 `EventSourcePolyfill`에 Bearer 헤더를 설정합니다. `/realtime-lab`만 `fetch`와 `ReadableStream`으로 SSE를 읽습니다.
-
-서비스 구현 위치:
-
-- client: `app/frontend/src/infrastructure/sse/myRealtimeClient.ts`, `groupRealtimeClient.ts`
-- 개인 hook: `app/frontend/src/features/realtime/application/hooks/useMyRealtimeEvents.ts`
-- 그룹 hook: `app/frontend/src/features/group/application/hooks/useGroupRealtimeEvents.ts`
-- 공통 연결: `app/frontend/src/features/realtime/ui/components/MyRealtimeEventsInitializer.tsx`
-
-테스트 구현 위치:
-
-- 유틸: `app/frontend/src/features/realtime/infrastructure/sse/realtimeSseClient.ts`
-- hook: `app/frontend/src/features/realtime/application/hooks/useRealtimeEventStream.ts`
-- 테스트 화면: `app/frontend/src/app/realtime-lab/page.tsx`
-
-테스트 화면은 로그인 후 `/realtime-lab`에서 접근합니다.
-
-## 이벤트 envelope
-
-모든 이벤트 data는 JSON입니다.
-
-```json
-{
-  "eventId": "uuid",
-  "eventType": "GROUP_RECOMMENDATION_VOTE_UPDATED",
-  "occurredAt": "2026-06-02T13:00:00",
-  "groupId": 3001,
-  "sessionId": 5001,
-  "actorMemberId": null,
-  "payload": {}
-}
-```
-
-프론트 기본 처리:
-
-- 알 수 없는 `eventType`은 무시합니다.
-- 이벤트를 받으면 필요한 최소 state만 갱신합니다.
-- 정확한 상세 데이터가 필요하면 기존 조회 API를 다시 호출합니다.
-
-## 현재 화면별 연결
-
-앱 공통 영역:
-
-- 로그인·온보딩 완료 후 공통 initializer가 개인 스트림을 연결합니다.
-- 연결 완료 시 초대 목록과 존재 여부를 재조회합니다.
-
-그룹 상세/추천 화면:
-
-- 그룹 상세·준비·투표 화면에서 그룹 스트림을 연결합니다.
-- hook 해제 시 연결을 종료하며, access token이나 callback 등 의존성이 바뀌면 새 연결을 만듭니다.
-
-`/realtime-lab`은 별도의 수동 연결·종료 테스트 화면입니다.
-
-## 이벤트별 프론트 반응
-
-| 이벤트 | 현재 처리 |
+| 이벤트 | 현재 화면 반응 |
 | --- | --- |
-| `GROUP_INVITE_CREATED` | 공통 initializer가 초대 목록과 존재 여부 재조회 |
-| `GROUP_MEMBER_JOINED` | 화면별 그룹 상세/목록 또는 추천 상태 재조회 |
-| `GROUP_MEMBER_LEFT` | 화면별 그룹 상세/목록 또는 추천 상태 재조회 |
-| `GROUP_DELETED` | 그룹 상세 화면에서 `/group`으로 이동; 준비·투표 화면에는 처리 callback 없음 |
-| `GROUP_RECOMMENDATION_STARTED` | 그룹 상세 재조회 후 다른 멤버가 시작한 세션의 준비 화면으로 이동 |
-| `GROUP_RECOMMENDATION_READINESS_UPDATED` | 준비 진행률 갱신 |
-| `GROUP_RECOMMENDATION_OPENED` | 후보/투표 화면으로 전환 |
-| `GROUP_RECOMMENDATION_VOTE_UPDATED` | 투표 진행률 반영 후 세션 상세·그룹 상세 재조회 |
-| `GROUP_RECOMMENDATION_VOTE_COMPLETED` | 개인 hook 수신·기록; 공통 initializer의 화면 처리 callback 없음 |
-| `GROUP_RECOMMENDATION_FINALIZED` | 투표 화면을 최종 결과 상태로 전환하고 그룹 상세 재조회 |
+| `REALTIME_CONNECTED`, `GROUP_INVITE_CREATED` | 개인 연결과 초대 수신 시 초대 목록·존재 여부를 다시 조회합니다. 그룹 연결 완료는 로그만 기록합니다. |
+| `GROUP_MEMBER_JOINED`, `GROUP_MEMBER_LEFT` | 그룹 상세·목록이나 추천 상태를 다시 조회해 참여자와 투표 분모를 반영합니다. |
+| `GROUP_DELETED` | 삭제 직전 활성 멤버에게 전달됩니다. 그룹 상세는 `/group`으로 이동하며 준비·투표 화면에는 이 callback이 없습니다. |
+| `GROUP_RECOMMENDATION_STARTED` | 그룹 상세를 다시 조회하고 다른 멤버가 시작한 세션의 준비 화면으로 이동합니다. |
+| `GROUP_RECOMMENDATION_READINESS_UPDATED`, `GROUP_RECOMMENDATION_OPENED` | 준비 진행률을 반영하고 후보가 열리면 투표 화면으로 전환합니다. |
+| `GROUP_RECOMMENDATION_VOTE_UPDATED` | 후보별 득표 수는 공개하지 않습니다. 투표 화면은 진행률을 반영한 뒤 세션 상세·그룹 상세를 다시 조회합니다. |
+| `GROUP_RECOMMENDATION_VOTE_COMPLETED` | 그룹장 개인 hook이 수신·기록합니다. 공통 초기화 컴포넌트에는 화면 갱신 callback이 없습니다. 전원 투표 후에도 그룹장이 HTTP API로 최종 확정합니다. |
+| `GROUP_RECOMMENDATION_FINALIZED` | 투표 화면을 최종 결과 상태로 전환하고 그룹 상세를 다시 조회합니다. |
 
-## 확정된 제품 정책
+## 단절 후 상태 복구
 
-- 새 멤버 참여/탈퇴 알림은 그룹 활성 멤버가 받습니다.
-- 그룹 삭제 알림은 삭제 직전 그룹 활성 멤버에게 발행합니다. 현재 그룹 상세 화면이 목록 이동을 처리합니다.
-- 투표 현황 이벤트는 후보별 투표 수를 노출하지 않고 진행률만 보냅니다.
-- 전원 투표가 끝나도 서버가 자동 확정하지 않습니다.
-- 최종 확정은 그룹장이 기존 확정 API로 수동 호출합니다.
-- 멤버 탈퇴로 진행률 분모가 바뀌면 클라이언트가 기존 조회 API로 재조회합니다.
+서버는 단일 인스턴스의 메모리에 연결을 유지합니다. 이벤트 저장, 오프라인 재전송, `Last-Event-ID` 재생은 제공하지 않습니다. 개인 스트림의 초대 상태는 재연결 후 REST 조회로 복구할 수 있습니다. 그룹에서 놓친 변경은 다음 화면 진입이나 이벤트 처리로 REST 조회가 실행될 때 반영됩니다.
 
-## 현재 오류·복구 처리
+서비스 hook에는 SSE 전용 401 token 갱신·재시도 처리가 없습니다. 다른 인증 처리에서 token을 바꾸면 hook이 새 연결을 엽니다. 등록한 이벤트만 처리하며 서비스 handler의 JSON 파싱 오류에 대한 공통 복구는 없습니다. 일부 화면은 `eventId` 집합으로 중복 처리를 방지합니다.
 
-- 그룹 스트림은 오류 기록 후 `close()`하며 해당 연결의 자동 재시도를 중단합니다. 화면 재진입·새로고침 또는 hook effect 재실행 시 새로 연결합니다.
-- 개인 스트림은 오류만 기록하고 polyfill의 네트워크 오류 재연결 동작을 유지합니다.
-- SSE 자체의 401 token 갱신·재시도 정책은 없습니다. access token이 변경되면 hook effect가 새 token으로 연결합니다.
-- `/realtime-lab`의 직접 구현 client에는 자동 재연결이 없습니다.
-- 오프라인 이벤트 재전송은 없습니다. 개인 연결 완료 시 초대 상태는 재조회하지만, 그룹 연결 완료 시에는 연결 로그만 남깁니다.
-- 개선 제안은 [구현 브리핑 하단](./realtime-frontend-briefing.md#개선-제안후속-검토)을 참고합니다.
+## 수동 테스트 범위
 
-## 운영상 주의
+`/realtime-lab`은 `fetch`와 `ReadableStream`으로 응답 성공·body 유무를 확인하고, 청크 사이의 frame을 이어서 `id`, `event`, 여러 줄 `data`를 해석합니다. heartbeat 주석은 건너뛰며 잘못된 JSON은 오류 callback으로 전달합니다. `AbortController`로 종료합니다. 이 client는 Content-Type 검증, 자동 재연결, token 갱신, 이벤트 재전송을 수행하지 않습니다.
 
-- 현재 백엔드는 인메모리 SSE 연결 registry를 사용합니다.
-- 단일 서버 기준으로 동작합니다.
-- 다중 인스턴스 배포가 필요해지면 Redis pub-sub 또는 메시지 브로커가 필요합니다.
-- 서버는 30초 heartbeat를 보내고, 연결 timeout은 30분입니다.
+## 향후 검토
+
+그룹 스트림의 제한된 재시도·재연결 직후 REST 조회와 인증 오류의 재시도 중단 조건은 후속 개선안입니다.

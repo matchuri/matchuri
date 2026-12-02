@@ -14,7 +14,7 @@ backend 변경이 장애를 빨리 파악하고 단순하게 복구할 수 있�
 1. root `AGENTS.md`
 2. `app/backend/AGENTS.md`
 3. `docs/backend/reliability.md`
-4. `docs/decisions/backend-deployment-infrastructure.md`
+4. 배포 경로·인프라 경계에 영향이 있을 때 `docs/decisions/backend-deployment-infrastructure.md`
 5. data model 변경이면 `docs/data/index.md`
 6. API 실패 응답이 바뀌면 `docs/api/index.md`
 

@@ -36,8 +36,8 @@ Matchuri 문서를 가볍게 유지한다. 사람용 서사, 지속되는 개발
 5. 반복 절차는 `docs/`를 늘리지 말고 skill로 옮긴다.
 6. 기계적으로 확인할 규칙은 prose가 아니라 harness script로 옮긴다.
 7. 프로젝트 이야기, portfolio 설명, 읽기 쉬운 요약은 GitHub Wiki로 옮긴다.
-8. `app/matchuri.wiki/...` 같은 무시된 local wiki 경로를 추적 문서에 링크하지 않는다.
-9. 현재 작업이 Wiki 생성, 수정, 감사, 이동을 명시하지 않으면 `app/matchuri.wiki/`를 읽거나 검색하지 않는다.
+8. 추적 문서에서 Wiki를 링크할 때는 GitHub Wiki URL을 사용한다.
+9. Wiki 생성, 수정, 감사, 이동을 명시한 작업에서만 개발 워크스페이스 밖의 로컬 Wiki를 요청 범위 안에서 다룬다.
 10. 현재 작업이 내부 산출물 작성, 감사, 동기화를 명시하지 않으면 `app/artifacts/`를 읽거나 검색하지 않는다.
 
 ## `docs/`에 남길 것
@@ -76,11 +76,11 @@ Matchuri 문서를 가볍게 유지한다. 사람용 서사, 지속되는 개발
 
 ## GitHub Wiki 경계
 
-GitHub Wiki는 별도의 사람용 문서 공간이다. 추적 문서는 GitHub Wiki URL을 링크할 수 있지만, `app/matchuri.wiki/Home.md` 같은 무시된 local path를 링크하지 않는다.
+GitHub Wiki는 별도의 사람용 문서 공간이다. 로컬 Wiki 작업 사본은 개발 워크스페이스 밖에 둔다.
 
 Wiki 문서는 독립적으로 읽히게 작성한다. `docs/`, `app/backend/`, `app/frontend/`로 돌아가는 root-relative link를 사용하지 않는다.
 
-일반 개발, API, data, backend, frontend 작업에서는 local `app/matchuri.wiki/`를 무시한다. 구현 기준은 code와 `docs/`를 사용한다. 사람용 Wiki content를 만들거나 고칠 때만 Wiki 파일을 연다.
+일반 개발, API, data, backend, frontend 작업은 코드와 `docs/`를 구현 기준으로 삼고 로컬 Wiki를 검색 범위에서 제외한다. 사람용 Wiki 문서를 작성하거나 수정할 때만 본문을 연다.
 
 ## Artifacts 경계
 

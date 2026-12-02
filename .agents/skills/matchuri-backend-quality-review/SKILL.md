@@ -13,11 +13,7 @@ backend 변경이 Matchuri의 제품 목표, 도메인 구조, 테스트, 문서
 
 1. root `AGENTS.md`
 2. `app/backend/AGENTS.md`
-3. `docs/backend/index.md`
-4. `docs/backend/guide.md`
-5. `docs/backend/architecture.md`
-6. `docs/decisions/backend-code-quality.md`
-7. 변경이 제품 흐름에 닿으면 `docs/product/product-sense.md`
+3. 변경 diff·호출자·인접 테스트를 먼저 확인한다. 종합 평가에는 `docs/backend/quality-score.md`, 구조 변경에는 구현 가이드나 코드 품질 결정의 해당 절, 제품 흐름 변경에는 해당 제품 명세를 연다.
 
 구현 기준을 찾기 위해 GitHub Wiki나 local Wiki folder를 읽지 않는다.
 

@@ -1,23 +1,8 @@
-# 제품 문서 인덱스
+# 제품 기준과 명세
 
-제품 문서는 Matchuri가 어떤 문제를 해결하고, 무엇을 MVP 범위로 보는지 정리합니다.
+- [제품 판단 기준](./product-sense.md)에서 메뉴 결정 비용, MVP 우선순위, 장소 정보의 역할을 확인합니다.
+- [그룹 점심 메뉴 결정](./specs/group-lunch-recommendation.md)은 후보·투표·최종 확정의 완료 조건을 설명합니다.
+- [신규 사용자 온보딩](./specs/new-user-onboarding.md)은 가입 경로별 필수 단계와 서비스 진입 조건을 설명합니다.
+- 기능 간 표현이 다르면 [도메인 용어](../decisions/domain-language.md)를 확인합니다.
 
-## 현재 기준
-
-- 제품 감각과 불변 조건: `docs/product/product-sense.md`
-- 제품 명세: `docs/product/specs/index.md`
-- 상세 내부 기능명세: 명시적 요청 시 독립 `app/artifacts/specs/` 저장소
-- 도메인 용어: `docs/decisions/domain-language.md`
-
-## 주요 문서
-
-- [제품 감각](./product-sense.md)
-- [제품 명세 인덱스](./specs/index.md)
-- [그룹 점심 메뉴 결정 명세](./specs/group-lunch-recommendation.md)
-- [신규 사용자 온보딩 명세](./specs/new-user-onboarding.md)
-
-## 유지보수 기준
-
-- 제품 판단이 API, 데이터 모델, 운영 기준에 영향을 주면 관련 문서를 함께 갱신합니다.
-- 미확정 내용은 `가정(Assumption):`으로 표시합니다.
-- 장소/가게 정보는 메뉴 결정 이후의 보조 레이어로 봅니다.
+제품 명세에는 문제, 사용자, 목표, 비목표, 사용자 흐름, 완료 기준을 기록합니다. 미확정 내용은 가정으로 표시합니다. 제품 판단이 API·데이터 정책에 영향을 주면 소유 문서도 갱신합니다. 상세 화면·상태별 내부 기능명세는 명시적인 산출물 작업에서만 참조합니다.

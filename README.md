@@ -4,13 +4,14 @@
 
 ## 저장소 구성
 
-Matchuri는 네 개의 독립 Git 저장소를 한 워크스페이스에서 사용합니다.
+Matchuri는 다섯 개의 독립 Git 저장소를 한 워크스페이스에서 사용합니다.
 
 | 경로 | 저장소 | 역할 |
 | --- | --- | --- |
 | `/` | [matchuri/matchuri](https://github.com/matchuri/matchuri) | 공통 개발 문서, 에이전트 규칙과 워크스페이스 진입점 |
 | `app/backend/` | [matchuri/backend](https://github.com/matchuri/backend) | Spring Boot API 서버 |
 | `app/frontend/` | [matchuri/frontend](https://github.com/matchuri/frontend) | Next.js 웹 애플리케이션 |
+| `app/perf/` | 팀 공용 성능 테스트 저장소 | 성능 테스트 과제에서만 시나리오와 결과를 확인 |
 | `app/artifacts/` | 별도 비공개 저장소 | 기능명세를 포함한 내부 산출물 |
 
 하위 저장소는 루트 저장소에서 추적하지 않습니다. 브랜치, 커밋, 원격 저장소 작업도 각 디렉터리에서 따로 수행합니다.

@@ -5,7 +5,7 @@
 
 ## 결정
 
-- 신규 자체 회원가입부터 이메일 인증을 필수로 둡니다.
+- 통합 가입(`POST /api/v1/members/signup`, `POST /api/v2/members/signup`)은 이메일 인증이 필수입니다. 호환용 계정 생성(`POST /api/v1/members`)은 로그인 ID·비밀번호로 가입합니다.
 - 자체 로그인 계정은 같은 이메일을 중복 사용할 수 없습니다.
 - 이메일 인증 목적은 `SIGNUP`, `FIND_LOGIN_ID`, `RESET_PASSWORD`로 분리합니다.
 - 인증 성공 후 다음 단계에는 인증 코드가 아니라 짧게 유효한 `emailVerificationToken`을 사용합니다.
@@ -23,22 +23,7 @@
 
 ## 데이터 기준
 
-목표 테이블명은 `auth_email_verifications`입니다.
-
-핵심 컬럼:
-
-- `email`
-- `login_id`
-- `purpose`
-- `code_hash`
-- `status`
-- `expires_at`
-- `verified_at`
-- `verification_token_hash`
-- `verification_token_expires_at`
-- `verification_token_used_at`
-- `attempt_count`
-- `last_sent_at`
+`EmailVerification`에 목적·대상, 코드와 토큰의 해시, 발급·만료·사용 상태, 시도 이력을 저장합니다. 재전송, 재사용 방지, 시도 횟수 제한을 같은 레코드에서 판정하기 위해서입니다. 매핑은 엔티티를, 소비자가 따를 단계는 [이메일 인증과 복구 API](../api/auth-email-verification.md)를 봅니다.
 
 ## 보안 기준
 
@@ -53,7 +38,7 @@
 
 - 유효한 코드 확인 시 verification token이 발급됩니다.
 - 만료된 코드, 틀린 코드, 시도 횟수 초과 코드는 실패합니다.
-- 회원가입은 `SIGNUP` 목적의 유효한 verification token 없이는 실패합니다.
+- 통합 가입은 이메일이 일치하는 유효한 `SIGNUP` 토큰이 필요합니다.
 - 로그인 ID 찾기는 인증된 이메일의 자체 로그인 ID 1개만 반환합니다.
 - 비밀번호 재설정은 `RESET_PASSWORD` 목적의 유효한 token과 `loginId` 매칭이 필요합니다.
 - 비밀번호 재설정 후 기존 비밀번호와 기존 refresh token은 사용할 수 없습니다.
