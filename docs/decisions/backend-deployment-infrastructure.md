@@ -148,25 +148,7 @@
 
 이 한계는 문서에서 숨길 대상이 아니라, 현재 팀이 단순함을 얻기 위해 의식적으로 감수하는 비용입니다.
 
-## 지금 채택하는 것
-
-- EC2 단일 서버
-- EC2 내부 MySQL
-- Cloudflare DNS 및 `www.matchuri.com`, `api.matchuri.com`의 DNS Only 레코드
-- GitHub Actions 기반 자동화
-- Spring Boot JAR 배포
-- Nginx + systemd 조합
-- Infisical 기반 시크릿 원본 관리
-- GitHub Actions OIDC 기반 Infisical 시크릿 주입
-
-## 지금 채택하지 않는 것
-
-- Docker 기반 배포
-- ECS/EKS
-- RDS
-- Redis
-- 다중 인스턴스
-- 블루그린/카나리 같은 고급 배포 전략
+현재 규모에서는 다중 인스턴스·블루그린·카나리 배포를 도입하지 않습니다. 확장·관리형 서비스의 도입은 아래 재검토 조건으로 판단합니다.
 
 ## 운영 성공 기준
 

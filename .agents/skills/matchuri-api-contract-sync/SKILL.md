@@ -30,7 +30,9 @@ FE/BE contract alignment에 사용한다. 자동 background trigger가 아니라
 
 계약 기준을 찾기 위해 GitHub Wiki나 local Wiki folder를 읽지 않는다.
 
-## 절차
+양쪽 읽기 전용 감사는 해당 도메인의 Controller·응답 DTO·OpenAPI와 FE client·mapper가 읽는 필드, null 허용과 오류 분기를 대조한 뒤 차이와 근거를 보고하고 종료한다. 아래 변경 절차는 사용자가 양쪽 수정을 명시한 경우에만 적용한다.
+
+## 양쪽 수정 절차
 
 1. 변경된 contract를 식별한다.
    - method와 path
@@ -40,7 +42,7 @@ FE/BE contract alignment에 사용한다. 자동 background trigger가 아니라
    - error code와 envelope
    - 관련 있으면 streaming/SSE behavior
 
-2. backend/docs drift를 감사한다.
+2. BE Controller와 OpenAPI 등록 정보의 누락·중복을 확인한다.
 
    ```powershell
    python app/backend/scripts/audit_api_contract.py --root app/backend --strict
@@ -79,14 +81,14 @@ FE/BE contract alignment에 사용한다. 자동 background trigger가 아니라
 
 `app/backend/scripts/audit_api_contract.py`는 backend 저장소와 CI에서 가벼운 static audit를 수행한다.
 
-- backend `/api/v1/**` Controller mapping을 추출한다.
+- backend의 버전이 붙은 API Controller mapping을 추출한다.
 - `OpenApiConfig.API_OPERATION_METADATA`의 path, method, API ID, tag를 추출한다.
 - duplicate backend endpoint mapping을 보고한다.
 - duplicate API ID를 보고한다.
 - duplicate OpenAPI metadata를 보고한다.
 - metadata가 없는 backend endpoint를 보고한다.
 - backend mapping이 없는 stale metadata를 보고한다.
-- frontend `features/**/infrastructure/api` directory를 나열한다.
+- FE 소비 필드와 DTO 호환성은 별도로 대조한다. 이 스크립트의 성공은 BE 매핑과 OpenAPI 등록 정보의 누락·중복 검사 결과다.
 
 이 script는 drift detector다. tests 또는 OpenAPI review를 대체하지 않는다.
 

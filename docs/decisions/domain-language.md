@@ -65,7 +65,7 @@
 ### Status
 
 - 의미: 회원의 현재 상태
-- 현재 값: `ACTIVE`, `INACTIVE`
+- 상태는 `MemberStatus`에 정의하며, 탈퇴와 물리 삭제의 차이는 [회원 탈퇴 정책](../api/member-deletion.md)을 따릅니다.
 
 ## 취향/메뉴 분류 영역
 
@@ -153,7 +153,7 @@
 ### Group Recommendation
 
 - 의미: 그룹 단위 추천과 투표가 진행되는 실행 단위
-- 현재 상태값: `OPEN`, `CLOSED`, `FINALIZED`, `CANCELED`
+- 준비·투표·확정·재요청·종료의 상태값은 `GroupRecommendationStatus`와 [그룹 정책](../api/group.md)에서 확인합니다.
 - 주의: 그룹 방 자체와 그룹 추천 실행 단위는 다름
 
 ### Group Recommendation Candidate
@@ -164,34 +164,12 @@
 ### Group Recommendation Vote
 
 - 의미: 그룹 멤버가 특정 후보에 남긴 투표 기록
-- 주의: 중복 투표 방지 제약이 필요함
+- 한 추천에서 회원당 한 표를 유지하며 다시 투표하면 기존 선택을 변경합니다.
 
 ### Final Menu
 
 - 의미: 그룹 추천에서 최종 확정된 메뉴
 - 주의: 추천 후보 중 하나여야 함
-
-## 상태/흐름 관련 용어
-
-### Personal Recommendation
-
-- 의미: 개인 사용자가 시작한 추천 실행 단위
-- 예: `personal_recommendations`
-
-### Group Recommendation
-
-- 의미: 여러 참여자와 상태 전이가 포함된 그룹 추천 실행 단위
-- 예: `group_recommendations`
-
-### Candidate
-
-- 의미: 추천 결과로 제시되는 후보 항목
-- 주의: 최종 결과와 구분
-
-### Vote
-
-- 의미: 후보에 대한 사용자 선택 기록
-- 주의: 추천 결과 자체가 아니라 합의 과정의 데이터
 
 ## 혼용하지 말아야 할 표현
 
@@ -202,10 +180,6 @@
 - `attribute category`와 `ingredient`를 같은 분류 체계로 보지 않음
 - MVP 5단계 개인 추천에서는 `restriction ingredient`와 `disliked menu item`을 모두 후보 제외 조건으로 본다.
 
-## 현재 기준에서 미정인 표현
+## 세션과 로그아웃
 
-- `refresh token`의 저장/무효화 정책
-- `logout`의 정확한 서버 의미
-- 실시간 상태 공유 관련 세부 용어
-
-이 항목들은 추후 확정되면 이 문서에 추가합니다.
+Refresh Token은 로그인 세션별로 서버에서 유효성을 관리합니다. 로그아웃은 요청한 세션의 Refresh Token을 삭제하고 쿠키를 제거합니다. [세션 계약](../api/auth-session.md) · [데이터 정책](../data/policies.md)

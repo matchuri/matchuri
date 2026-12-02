@@ -25,10 +25,10 @@ frontend-only API consumption에는 사용하지 않는다. backend와 frontend�
 
 1. Root `AGENTS.md`
 2. `app/backend/AGENTS.md`
-3. `docs/api/index.md`
-4. `docs/decisions/api-docs-strategy.md`
+3. 해당 도메인 API 문서. 위치가 불명확할 때만 `docs/api/index.md`
+4. OpenAPI 표현이나 문서화 정책을 바꿀 때 `docs/decisions/api-docs-strategy.md`
 5. endpoint가 mock이거나 mock에서 전환 중이면 `docs/decisions/mock-api-contract-first.md`
-6. domain별 `docs/api/*.md`
+6. 신규 ID 부여·버저닝 시 `docs/api/api-numbering-policy.md`
 
 구현 기준을 찾기 위해 GitHub Wiki나 local Wiki folder를 읽지 않는다.
 
@@ -97,5 +97,5 @@ frontend-only API consumption에는 사용하지 않는다. backend와 frontend�
 - Response DTO가 frontend contract와 일치한다.
 - Error envelope example이 실제 error code와 일치한다.
 - `OpenApiConfig.API_OPERATION_METADATA`의 API ID와 flow tag가 갱신됐다.
-- 관련 `docs/api/*.md`가 갱신됐다.
+- 관련 도메인 설명을 대조했고, 권한·만료·상태 전이 등 정책이 바뀐 경우에만 문서를 갱신했다.
 - Backend tests를 실행했거나 실행하지 못한 이유를 보고했다.

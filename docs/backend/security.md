@@ -66,7 +66,7 @@
 - 자체 로그인과 소셜 로그인 신규 가입 모두 같은 필수 약관 동의 기준을 사용합니다.
 - 최신 필수 버전은 서버 상수로 관리합니다.
 - 동의 이력은 `members`가 아니라 `member_agreements` 구조로 관리합니다.
-- 로그인은 허용하되, 필수 약관 2종의 최신 필수 버전에 모두 동의하기 전까지 핵심 API 접근은 허용하지 않습니다.
+- 로그인 후 핵심 API에서는 최신 필수 약관 2종 동의와 닉네임 확정을 순서대로 확인합니다. 취향 프로필은 화면의 온보딩 단계입니다. [메서드별 예외와 처리 순서](../decisions/required-agreements-api-access-policy.md)
 - 필수 약관 동의 완료 시 backend는 최신 revision을 반영한 새 Access Token을 재발급합니다.
 
 ## OAuth2 정책
@@ -82,10 +82,10 @@
 ## JWT와 Refresh Token 정책
 
 - Access Token은 API 인증용입니다.
-- Access Token claim은 `memberId`, `role`, `loginId`, 필수 약관 revision 등 최소 정보만 담습니다.
+- Access Token의 subject(`sub`)에는 회원 ID를 담고 `role`, `loginId`, `requiredAgreementRevision`을 claim으로 사용합니다. 닉네임 확정은 서버가 DB에서 확인합니다.
 - 현재 구현은 Access Token + Refresh Token 구조를 사용합니다.
 - Redis 미도입 단계에서는 Access Token 즉시 전역 무효화보다 짧은 만료 시간과 Refresh Token 차단을 우선합니다.
-- Refresh Token은 로그인 단위 다중 저장을 기준으로 합니다.
+- Refresh Token은 로그인 단위로 여러 개를 저장할 수 있으며, 정상 재발급 시 요청에 사용한 Refresh Token을 회전합니다.
 - 로그아웃은 현재 로그인 세션의 Refresh Token 삭제와 cookie 제거를 의미합니다.
 - 회원탈퇴는 해당 회원의 모든 Refresh Token과 미사용 OAuth2 교환 코드를 즉시 폐기합니다.
 - 다중 로그인은 허용합니다.
@@ -126,7 +126,7 @@
 인가 원칙:
 
 - 본인 정보는 본인만 접근해야 합니다.
-- 필수 약관 미동의 회원은 로그인되어 있어도 핵심 API에서 차단해야 합니다.
+- 필수 약관 또는 닉네임 미완료 회원은 로그인되어 있어도 핵심 API에서 각 단계에 해당하는 403 오류를 받습니다.
 - 그룹 기능은 group member 여부를 반드시 확인해야 합니다.
 - owner 전용 동작은 일반 member와 구분합니다.
 - admin API는 service API와 path 및 문서 수준에서 분리합니다.
@@ -136,8 +136,8 @@
 - 공개 경로는 whitelist 방식으로 최소한만 엽니다.
 - `/api/test/**` 공개 filter chain과 테스트 인증 bean은 `local` 프로필에서만 등록하며 `dev`/`prod`에는 노출하지 않습니다.
 - 나머지 service API는 기본적으로 인증 필요 상태를 기본값으로 둡니다.
-- 인증 이후에는 `로그인 필요`와 `필수 약관 동의 완료 필요`를 별도 조건으로 구분합니다.
-- 현재 `application.yaml`의 `public-api-patterns`는 구현 시작점으로 사용하되, 실제 Security 설정이 생기면 한 곳에서 관리합니다.
+- `SecurityConfig`의 서비스 체인은 공개 경로·메서드 설정을 적용하고 JWT 인증 뒤 `RequiredAgreementAccessFilter`에서 온보딩 상태를 확인합니다. 관리자 REST 경로는 ADMIN 권한을 요구합니다.
+- `/admin/**` 관리 화면은 별도 체인의 폼 로그인·서버 세션·CSRF 보호를 사용합니다. 공개 로그인 경로 외의 화면은 ADMIN 전용입니다.
 - Swagger UI 경로는 `/docs/swagger-ui.html`입니다.
 - OpenAPI 문서 경로는 `/docs/openapi`입니다.
 - local에서는 `/docs/**` 익명 접근을 허용합니다.
@@ -147,7 +147,7 @@
 ## 비밀번호와 계정 복구
 
 - password는 hash로만 저장합니다.
-- 권장 구현은 `BCryptPasswordEncoder`입니다.
+- 현재 비밀번호 인코더는 `BCryptPasswordEncoder`입니다.
 - 평문 password는 log에 남기지 않습니다.
 - password 비교 실패 시 상세 원인을 노출하지 않습니다.
 - 신규 자체 로그인 회원가입은 이메일 인증을 회원 생성 전 조건으로 둡니다.
@@ -186,7 +186,6 @@
 
 ## 보류 항목
 
-- Refresh Token 회전 전략의 최종안
 - 추가 OAuth2 provider 범위와 우선순위
 - 다중 기기 session 관리 UI
 - 강제 로그아웃 정책

@@ -42,7 +42,7 @@
 
 - 미동의 회원의 허용 API 접근
 - 미동의 회원의 핵심 API 차단
-- 동의 완료 후 핵심 API 허용
+- 약관·닉네임 완료 후 온보딩 차단 해제
 
 ## 공통 전제 데이터
 
@@ -258,15 +258,15 @@
 - Then:
   - 온보딩 미완료 차단이 발생하지 않는다.
 
-### 20. 약관 동의 완료 후 기존 Access Token은 계속 차단
+### 20. 구 Access Token의 약관 revision이 다르면 DB 동의 이력으로 확인
 
 - Given:
-  - 로그인 직후 발급된 Access Token으로는 필수 약관 미완료 상태다.
+  - 닉네임이 확정된 회원이 약관 미완료 상태에서 Access Token을 받았다.
 - When:
-  - 약관 동의 제출은 성공했지만, 기존 Access Token으로 핵심 보호 API를 호출한다.
+  - 최신 필수 약관 2종에 동의하고 만료 전의 기존 Access Token으로 핵심 보호 API를 호출한다.
 - Then:
-  - `403`
-  - `MEMBER_AGREEMENT_REQUIRED`
+  - 토큰의 revision이 달라도 DB에 최신 동의 이력이 있어 약관 검사를 통과한다.
+  - 응답의 새 Access Token을 사용하는 경우에는 최신 revision으로 약관 검사를 통과한다.
 
 ## 자체 로그인/소셜 로그인 연결 시나리오
 

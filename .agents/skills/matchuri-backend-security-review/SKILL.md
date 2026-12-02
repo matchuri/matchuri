@@ -14,7 +14,7 @@ backend 변경이 인증, 인가, 시크릿, 로그, error response 기준을 �
 1. root `AGENTS.md`
 2. `app/backend/AGENTS.md`
 3. `docs/backend/security.md`
-4. `docs/decisions/backend-deployment-infrastructure.md`
+4. 배포 경로·인프라 경계에 영향이 있을 때 `docs/decisions/backend-deployment-infrastructure.md`
 5. 인증/API 변경이면 관련 `docs/api/*.md`
 6. 이메일 인증과 계정 복구 변경이면 `docs/decisions/email-verification-and-account-recovery.md`
 

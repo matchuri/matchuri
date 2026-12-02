@@ -33,14 +33,11 @@
 - 현재 방침: 기본 `JpaRepository`를 우선 사용합니다.
 - 결정 시점: 서비스에 쿼리 조립 책임이 생기거나 동적 조회 요구가 늘어날 때
 
-## Closed 요약
+## 종료된 결정의 기준 위치
 
-- Refresh Token 전략: 로그인 단위 다중 Refresh Token 저장
-- 로그아웃 의미: 현재 로그인 세션의 Refresh Token 삭제와 cookie 제거
-- Infisical 시크릿 주입 방식: GitHub Actions OIDC 기반 주입
-- 소셜 로그인 도입 시점: Google OAuth2를 MVP 인증 범위에 포함
-- 그룹 투표 상태 반영 방식: 1차 구현은 SSE
-- 자체 로그인 이메일 필수화와 계정 복구 정책: 신규 자체 회원가입부터 이메일 인증 필수
+- Refresh Token 저장과 세션별 로그아웃은 [인증 세션](../api/auth-session.md)과 [데이터 정책](../data/policies.md)을 따릅니다.
+- Infisical의 OIDC 주입은 [배포 인프라](./backend-deployment-infrastructure.md), 소셜 로그인의 MVP 도입은 [소셜 로그인 계약](../api/auth-google-oauth2.md)에 기록합니다.
+- 그룹 투표 상태 전달은 [SSE 계약](../api/realtime.md), 자체 신규 회원의 이메일 인증은 [계정 복구 결정](./email-verification-and-account-recovery.md)을 따릅니다.
 
 ## 닫는 방법
 
