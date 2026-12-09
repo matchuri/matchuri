@@ -58,7 +58,6 @@ Matchuri 문서를 가볍게 유지한다. 사람용 서사, 지속되는 개발
 - API contract change flow
 - Data model change flow
 - Backend feature implementation flow
-- Frontend API integration flow
 - GitHub Wiki writing flow
 - Documentation slimming and drift review
 
