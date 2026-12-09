@@ -9,14 +9,13 @@ Git 상태·diff·이력은 대상 저장소에서 확인합니다. 루트, `app
 | 작업 | 첫 진입점 |
 | --- | --- |
 | BE 기능·리팩터링·리뷰 | `app/backend/AGENTS.md`와 `.agents/skills/matchuri-backend-scope/SKILL.md` → 해당 구현·테스트 |
-| FE 화면·API 소비 | `app/frontend/AGENTS.md`와 `.agents/skills/matchuri-frontend-scope/SKILL.md` → 해당 feature |
 | 기존 API 조회 | 해당 도메인의 `docs/api/` 문서. 위치를 모르면 `docs/api/index.md` |
-| 명시적인 양쪽 계약 감사 또는 양쪽 수정 | 양쪽 라우터와 `.agents/skills/matchuri-api-contract-sync/SKILL.md`. 읽기 전용 감사는 대조한 근거와 차이를 보고하면 종료 |
+| 명시적인 FE 소비 계약 감사 | `.agents/skills/matchuri-api-contract-sync/SKILL.md`에서 읽기 전용 대조 절차 확인 |
 | 제품·데이터·설계 판단 | `docs/product/index.md`, `docs/data/index.md`, `docs/decisions/index.md` 중 질문에 해당하는 곳 |
 | 문서 관리·PR | 문서 배치·통합은 `.agents/skills/matchuri-doc-governance/SKILL.md`, 명시적인 PR 생성·수정은 `.agents/skills/matchuri-github-pr/SKILL.md` |
 | 성능 테스트 | 이 작업에만 팀 공용 `app/perf/README.md`와 관련 시나리오를 참조 |
 
-단일 영역의 수정 범위는 해당 scope Skill이 정합니다. 구현·리뷰 Skill을 함께 사용해도 이 범위가 넓어지지 않습니다. 상대 앱은 계약 확인·영향 분석을 위해 읽을 수 있습니다. 양쪽 앱 수정은 사용자가 명시적으로 요청한 경우에만 수행합니다.
+이 작업 라우터는 루트와 BE 개발 작업을 안내합니다. BE 수정 범위는 BE scope Skill을 따릅니다. FE 구현, 검증, 배포와 PR은 FE 담당자가 맡습니다. BE 작업에 영향 확인이 필요하면 FE 계약과 소비 코드의 필요한 부분을 읽고, 변경이 필요한 파일과 계약 차이를 담당자에게 전달합니다.
 
 ## 기준과 검증
 
