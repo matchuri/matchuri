@@ -16,7 +16,7 @@ Git 상태·diff·이력은 대상 저장소에서 확인합니다. 루트, `app
 | 문서 관리·PR | 문서 배치·통합은 `.agents/skills/matchuri-doc-governance/SKILL.md`, 명시적인 PR 생성·수정은 `.agents/skills/matchuri-github-pr/SKILL.md` |
 | 성능 테스트 | 이 작업에만 팀 공용 `app/perf/README.md`와 관련 시나리오를 참조 |
 
-단일 영역의 수정 범위는 해당 scope Skill이 정합니다. 상대 앱은 계약 확인·영향 분석을 위해 읽을 수 있습니다. 양쪽 앱 수정은 사용자가 명시적으로 요청한 경우에만 수행합니다.
+단일 영역의 수정 범위는 해당 scope Skill이 정합니다. 구현·리뷰 Skill을 함께 사용해도 이 범위가 넓어지지 않습니다. 상대 앱은 계약 확인·영향 분석을 위해 읽을 수 있습니다. 양쪽 앱 수정은 사용자가 명시적으로 요청한 경우에만 수행합니다.
 
 ## 기준과 검증
 

@@ -19,7 +19,7 @@ backend가 소유한 API 변경에 사용한다. Controller, DTO, Swagger metada
 - deprecation 처리
 - Swagger/OpenAPI metadata 변경
 
-frontend-only API consumption에는 사용하지 않는다. backend와 frontend가 함께 움직이면 `matchuri-api-contract-sync`를 사용한다.
+FE·BE를 함께 다루는 작업은 루트 `AGENTS.md`의 계약 대조 진입점을 따른다.
 
 ## 먼저 읽을 것
 
@@ -68,11 +68,8 @@ frontend-only API consumption에는 사용하지 않는다. backend와 frontend�
 
 6. 검증한다.
    - root에서 `python app/backend/scripts/audit_api_contract.py --root app/backend --strict`를 실행한다.
-   - 개발 중에는 변경 영향에 가장 가까운 service/domain test와 필요한 controller integration test를 `--tests`로 좁게 실행한다.
-   - 마지막 동작 변경 후 `app/backend`에서 `./gradlew test --quiet`를 1회 이상 성공시킨다. 실패를 고친 뒤에는 다시 실행한다.
-   - 실패 원인 분석에 상세 로그가 필요할 때만 해당 test를 `--quiet` 없이 다시 실행한다.
-   - frontend 영향은 보고하되 frontend 코드를 수정하지 않는다.
-   - 사용자가 BE와 FE 동시 수정을 명시한 경우에만 `matchuri-api-contract-sync`를 사용한다.
+   - 영향받는 service/domain 및 Controller 통합 테스트의 선택과 마지막 동작 변경 후 전체 테스트는 `app/backend/AGENTS.md`의 검증 기준을 따른다.
+   - frontend 영향과 후속 작업은 `matchuri-backend-scope`의 보고 기준을 따른다.
 
 ## Swagger 규칙
 

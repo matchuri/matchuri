@@ -5,7 +5,7 @@ description: Matchuri backend와 frontend API 계약을 명시적인 cross-stack
 
 # Matchuri API 계약 동기화
 
-FE/BE contract alignment에 사용한다. 자동 background trigger가 아니라 cross-stack workflow로 취급한다.
+명시적인 FE·BE 계약 대조에 사용한다. 읽기 전용 감사와 양쪽 수정의 권한은 루트 `AGENTS.md`를 따른다.
 
 ## 범위
 
@@ -13,11 +13,9 @@ FE/BE contract alignment에 사용한다. 자동 background trigger가 아니라
 
 - backend endpoint path, method, request, response, error contract가 바뀐다.
 - backend에 맞춰 frontend API client 또는 domain type을 바꿔야 한다.
-- Controller mapping과 OpenAPI API ID registry가 어긋났을 수 있다.
+- Controller mapping과 OpenAPI API ID registry의 차이가 FE 소비 계약에 영향을 줄 수 있다.
 - OpenAPI/Swagger output을 수동 또는 script로 검증해야 한다.
 - PR이 `app/backend/`와 `app/frontend/`를 함께 건드린다.
-
-상대 영역에 영향이 있다는 사실만으로 이 스킬을 사용하거나 수정 범위를 넓히지 않는다. backend-only 작업에는 `matchuri-backend-scope`와 관련 backend 스킬을 사용하고, frontend-only 작업에는 `matchuri-frontend-scope`를 사용한다.
 
 ## 먼저 읽을 것
 
@@ -27,8 +25,6 @@ FE/BE contract alignment에 사용한다. 자동 background trigger가 아니라
 4. `docs/api/index.md`
 5. `OpenApiConfig.API_OPERATION_METADATA`에서 관련 API ID/path entry 검색
 6. domain별 `docs/api/*.md`
-
-계약 기준을 찾기 위해 GitHub Wiki나 local Wiki folder를 읽지 않는다.
 
 양쪽 읽기 전용 감사는 해당 도메인의 Controller·응답 DTO·OpenAPI와 FE client·mapper가 읽는 필드, null 허용과 오류 분기를 대조한 뒤 차이와 근거를 보고하고 종료한다. 아래 변경 절차는 사용자가 양쪽 수정을 명시한 경우에만 적용한다.
 
@@ -62,10 +58,7 @@ FE/BE contract alignment에 사용한다. 자동 background trigger가 아니라
    - response shape에 의존하는 hooks/usecases/selectors
    - status 또는 error code로 분기하는 UI states
 
-5. 검증한다.
-   - Backend: 개발 중에는 영향받은 test를 좁게 실행하고, 마지막 backend 동작 변경 후 `app/backend`에서 `./gradlew test --quiet`를 1회 이상 성공시킨다.
-   - Frontend: `app/frontend`에서 `npm run lint`를 실행한다.
-   - 사용 가능하거나 명시적으로 필요할 때만 추가 frontend build/type check를 실행한다.
+5. 저장소별 라우터의 필수 테스트와 lint·빌드 조건을 적용한다. FE 소비 필드와 BE 응답의 대조는 양쪽을 읽을 수 있는 이 작업에서 수행한다.
 
 ## Contract 규칙
 
@@ -88,7 +81,7 @@ FE/BE contract alignment에 사용한다. 자동 background trigger가 아니라
 - duplicate OpenAPI metadata를 보고한다.
 - metadata가 없는 backend endpoint를 보고한다.
 - backend mapping이 없는 stale metadata를 보고한다.
-- FE 소비 필드와 DTO 호환성은 별도로 대조한다. 이 스크립트의 성공은 BE 매핑과 OpenAPI 등록 정보의 누락·중복 검사 결과다.
+- 이 스크립트는 BE 매핑과 OpenAPI 등록 정보의 누락·중복을 검사한다. FE 소비 필드와 DTO 호환성 대조는 개별 저장소 CI 밖에서 수행한다.
 
 이 script는 drift detector다. tests 또는 OpenAPI review를 대체하지 않는다.
 
