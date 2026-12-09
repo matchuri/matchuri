@@ -263,14 +263,18 @@ def markdown_report(
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--root", default=".", help="Repository root")
-    parser.add_argument("--strict", action="store_true", help="Exit non-zero when forbidden or broken local links are found")
+    parser.add_argument(
+        "--strict",
+        action="store_true",
+        help="Exit non-zero when local links are broken, forbidden, or outside the repository boundary",
+    )
     args = parser.parse_args()
 
     root = Path(args.root).resolve()
     forbidden = find_forbidden_links(root)
     broken, boundaries = audit_local_links(root)
     print(markdown_report(root, forbidden, broken, boundaries))
-    if args.strict and (forbidden or broken):
+    if args.strict and (forbidden or broken or boundaries):
         return 1
 
     return 0

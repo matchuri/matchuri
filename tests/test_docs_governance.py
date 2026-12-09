@@ -67,10 +67,10 @@ class DocsGovernanceTest(unittest.TestCase):
 
         self.assertIn("No broken local links found.", report)
 
-    def test_warns_for_local_app_links_with_or_without_separate_checkouts(self):
+    def test_strict_rejects_local_app_links_with_or_without_separate_checkouts(self):
         checkouts = ("backend", "frontend", "perf", "artifacts")
         self.write_fixture("README.md", "".join(f"[{app}](app/{app}/AGENTS.md)\n" for app in checkouts))
-        report = self.run_audit(0, "--strict")
+        report = self.run_audit(1, "--strict")
 
         for line, app in enumerate(checkouts, start=1):
             self.assertIn(
@@ -79,7 +79,8 @@ class DocsGovernanceTest(unittest.TestCase):
             )
             self.write_fixture(f"app/{app}/AGENTS.md", f"# {app}\n")
 
-        self.assertEqual(self.run_audit(0, "--strict"), report)
+        self.assertEqual(self.run_audit(1, "--strict"), report)
+        self.assertEqual(self.run_audit(0), report)
 
     def test_rejects_a_local_wiki_link_even_when_the_target_exists(self):
         self.write_fixture("README.md", "[Wiki](matchuri.wiki/Home.md)\n")
@@ -90,19 +91,20 @@ class DocsGovernanceTest(unittest.TestCase):
         self.assertIn("| `README.md` | 1 | `[Wiki](matchuri.wiki/Home.md)` |", report)
         self.assertIn("No broken local links found.", report)
 
-    def test_warns_for_a_link_outside_the_root_regardless_of_target_existence(self):
+    def test_strict_rejects_a_link_outside_the_root_regardless_of_target_existence(self):
         self.write_fixture("README.md", "[Sibling](../sibling.md)\n")
-        report = self.run_audit(0, "--strict")
+        report = self.run_audit(1, "--strict")
 
         self.assertIn("| `README.md` | 1 | `../sibling.md` | Target is outside the repository root |", report)
         self.assertIn("No broken local links found.", report)
         (self.workspace / "sibling.md").write_text("# Fixture sibling\n", encoding="utf-8")
 
-        self.assertEqual(self.run_audit(0, "--strict"), report)
+        self.assertEqual(self.run_audit(1, "--strict"), report)
+        self.assertEqual(self.run_audit(0), report)
 
-    def test_warns_for_a_url_encoded_reference_outside_the_root(self):
+    def test_strict_rejects_a_url_encoded_reference_outside_the_root(self):
         self.write_fixture("README.md", "[Sibling](/%2e%2e/sibling.md)\n")
 
-        report = self.run_audit(0, "--strict")
+        report = self.run_audit(1, "--strict")
 
         self.assertIn("| `README.md` | 1 | `/%2e%2e/sibling.md` | Target is outside the repository root |", report)
