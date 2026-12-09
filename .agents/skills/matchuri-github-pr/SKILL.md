@@ -1,6 +1,6 @@
 ---
 name: matchuri-github-pr
-description: Matchuri의 root, backend, frontend 저장소에서 사용자가 명시적으로 요청한 GitHub PR을 저장소별 템플릿에 맞춰 빠르게 생성하거나 수정한다.
+description: Matchuri 루트와 BE 저장소에서 사용자가 명시적으로 요청한 GitHub PR을 저장소별 템플릿에 맞춰 생성하거나 수정한다.
 ---
 
 # Matchuri GitHub PR
@@ -10,7 +10,7 @@ PR 생성은 구현이나 검증을 다시 수행하는 단계가 아니다.
 
 ## 저장소
 
-root, app/backend/, app/frontend/는 각각 독립된 Git 저장소다.
+루트와 `app/backend/`는 각각 독립된 Git 저장소다. FE 저장소의 PR은 FE 담당자가 맡는다.
 항상 PR 대상 코드가 속한 저장소에서 Git 명령을 수행한다.
 백엔드 PR의 브랜치와 제목 규칙은 `app/backend/CONTRIBUTING.md`를 확인한다.
 

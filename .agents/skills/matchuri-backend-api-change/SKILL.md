@@ -19,7 +19,7 @@ backend가 소유한 API 변경에 사용한다. Controller, DTO, Swagger metada
 - deprecation 처리
 - Swagger/OpenAPI metadata 변경
 
-FE·BE를 함께 다루는 작업은 루트 `AGENTS.md`의 계약 대조 진입점을 따른다.
+FE 소비 영향 확인은 루트 `AGENTS.md`의 읽기 전용 계약 대조 절차를 따른다.
 
 ## 먼저 읽을 것
 

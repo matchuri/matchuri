@@ -10,7 +10,7 @@
 | 상태·권한·만료, 여러 호출을 잇는 흐름과 운영 전제 | [도메인별 API 문서](../api/index.md) |
 | 실제 정상·실패 동작 | 서비스·도메인 테스트와 필요한 Controller 통합 테스트 |
 | DTO 배치와 서비스 경계 | [백엔드 가이드](../backend/guide.md#dto-규칙) |
-| 계약 변경 순서와 검증 | BE 소유 변경은 `.agents/skills/matchuri-backend-api-change/SKILL.md`. 양쪽 명시 감사·수정은 루트 라우터의 범위를 따릅니다. |
+| 계약 변경 순서와 검증 | BE 소유 변경은 `.agents/skills/matchuri-backend-api-change/SKILL.md`. FE 소비 계약 대조와 담당자 전달은 루트 라우터를 따릅니다. |
 
 `*Api` 인터페이스는 Tag·Operation·ApiResponses와 필요한 Parameter, Controller는 요청 매핑·입력 검증·서비스 호출, DTO는 필드 설명·예시·Bean Validation을 소유합니다. 실제 반환 payload와 Swagger용 wrapper를 분리해 문서 전용 타입이 런타임 계약을 바꾸는 일을 막습니다.
 
