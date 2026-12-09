@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import argparse
 from dataclasses import dataclass
+import os
 from pathlib import Path
 import re
 from urllib.parse import unquote
@@ -18,6 +19,7 @@ FORBIDDEN_LINK_PATTERNS = [
     re.compile(r"\]\(\.\./docs/"),
 ]
 MARKDOWN_LINK_PATTERN = re.compile(r"\[[^\]]*\]\((?P<target>[^)]+)\)")
+APP_CHECKOUTS = ("app/backend", "app/frontend", "app/perf", "app/artifacts")
 
 
 @dataclass(frozen=True)
@@ -26,6 +28,13 @@ class DocEntry:
     size: int
     bucket: str
     reason: str
+
+
+@dataclass(frozen=True)
+class LocalLink:
+    source: Path
+    line: int
+    target: str
 
 
 def classify(path: Path, size: int) -> tuple[str, str]:
@@ -110,8 +119,18 @@ def markdown_files(root: Path) -> list[Path]:
     return [path for path in files if path.is_file()]
 
 
-def find_broken_local_links(root: Path) -> list[tuple[Path, int, str]]:
-    findings: list[tuple[Path, int, str]] = []
+def link_boundary_issue(candidate: Path, root: Path, app_checkouts: tuple[Path, ...]) -> str | None:
+    if not candidate.is_relative_to(root):
+        return "Target is outside the repository root"
+    if any(candidate.is_relative_to(checkout) for checkout in app_checkouts):
+        return "Target belongs to a separate app repository. Use its GitHub URL."
+    return None
+
+
+def audit_local_links(root: Path) -> tuple[list[LocalLink], list[tuple[LocalLink, str]]]:
+    broken: list[LocalLink] = []
+    boundaries: list[tuple[LocalLink, str]] = []
+    app_checkouts = tuple(root / checkout for checkout in APP_CHECKOUTS)
     for path in markdown_files(root):
         try:
             lines = path.read_text(encoding="utf-8").splitlines()
@@ -124,11 +143,21 @@ def find_broken_local_links(root: Path) -> list[tuple[Path, int, str]]:
                 if not target or target.startswith(("#", "http://", "https://", "mailto:")):
                     continue
                 target = unquote(target.split("#", 1)[0].split("?", 1)[0])
-                candidate = (root / target.lstrip("/")) if target.startswith("/") else (path.parent / target)
-                if not candidate.resolve().exists():
-                    findings.append((path.relative_to(root), line_no, match.group("target")))
+                link = LocalLink(path.relative_to(root), line_no, match.group("target"))
+                candidate = root / target.lstrip("/") if target.startswith("/") else path.parent / target
+                issue = link_boundary_issue(Path(os.path.abspath(candidate)), root, app_checkouts)
+                if issue is not None:
+                    boundaries.append((link, issue))
+                    continue
 
-    return findings
+                resolved = candidate.resolve()
+                issue = link_boundary_issue(resolved, root, app_checkouts)
+                if issue is not None:
+                    boundaries.append((link, issue))
+                elif not resolved.exists():
+                    broken.append(link)
+
+    return broken, boundaries
 
 
 def build_inventory(root: Path) -> list[DocEntry]:
@@ -144,7 +173,12 @@ def build_inventory(root: Path) -> list[DocEntry]:
     return entries
 
 
-def markdown_report(root: Path) -> str:
+def markdown_report(
+    root: Path,
+    forbidden: list[tuple[Path, int, str]],
+    broken: list[LocalLink],
+    boundaries: list[tuple[LocalLink, str]],
+) -> str:
     entries = build_inventory(root)
     total_size = sum(entry.size for entry in entries)
     bucket_counts: dict[str, int] = {}
@@ -187,7 +221,6 @@ def markdown_report(root: Path) -> str:
             f"| `{entry.path.as_posix()}` | {entry.size} | {entry.bucket} | {entry.reason} |"
         )
 
-    forbidden = find_forbidden_links(root)
     lines.extend([
         "",
         "## Forbidden Link Findings",
@@ -201,7 +234,6 @@ def markdown_report(root: Path) -> str:
     else:
         lines.append("No forbidden tracked links found.")
 
-    broken = find_broken_local_links(root)
     lines.extend([
         "",
         "## Broken Local Link Findings",
@@ -209,11 +241,20 @@ def markdown_report(root: Path) -> str:
     ])
     if broken:
         lines.extend(["| Path | Line | Target |", "| --- | ---: | --- |"])
-        for path, line_no, target in broken:
-            safe_target = target.replace("|", "\\|")
-            lines.append(f"| `{path.as_posix()}` | {line_no} | `{safe_target}` |")
+        for link in broken:
+            safe_target = link.target.replace("|", "\\|")
+            lines.append(f"| `{link.source.as_posix()}` | {link.line} | `{safe_target}` |")
     else:
         lines.append("No broken local links found.")
+
+    lines.extend(["", "## Local Link Boundary Findings", ""])
+    if boundaries:
+        lines.extend(["| Path | Line | Target | Finding |", "| --- | ---: | --- | --- |"])
+        for link, reason in boundaries:
+            safe_target = link.target.replace("|", "\\|")
+            lines.append(f"| `{link.source.as_posix()}` | {link.line} | `{safe_target}` | {reason} |")
+    else:
+        lines.append("No local link boundary findings.")
 
     lines.append("")
     return "\n".join(lines)
@@ -226,11 +267,10 @@ def main() -> int:
     args = parser.parse_args()
 
     root = Path(args.root).resolve()
-    report = markdown_report(root)
-
-    print(report)
-
-    if args.strict and (find_forbidden_links(root) or find_broken_local_links(root)):
+    forbidden = find_forbidden_links(root)
+    broken, boundaries = audit_local_links(root)
+    print(markdown_report(root, forbidden, broken, boundaries))
+    if args.strict and (forbidden or broken):
         return 1
 
     return 0

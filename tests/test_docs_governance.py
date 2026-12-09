@@ -45,6 +45,7 @@ class DocsGovernanceTest(unittest.TestCase):
 
         self.assertIn("No forbidden tracked links found.", report)
         self.assertIn("No broken local links found.", report)
+        self.assertIn("No local link boundary findings.", report)
 
     def test_reports_missing_root_link_and_fails_only_in_strict_mode(self):
         self.write_fixture("docs/guide.md", "# Guide\n[Missing](missing.md)\n")
@@ -66,20 +67,19 @@ class DocsGovernanceTest(unittest.TestCase):
 
         self.assertIn("No broken local links found.", report)
 
-    def test_local_app_links_depend_on_separate_checkouts(self):
-        self.write_fixture(
-            "README.md",
-            "[Backend](app/backend/AGENTS.md)\n[Frontend](app/frontend/AGENTS.md)\n",
-        )
+    def test_warns_for_local_app_links_with_or_without_separate_checkouts(self):
+        checkouts = ("backend", "frontend", "perf", "artifacts")
+        self.write_fixture("README.md", "".join(f"[{app}](app/{app}/AGENTS.md)\n" for app in checkouts))
+        report = self.run_audit(0, "--strict")
 
-        report = self.run_audit(1, "--strict")
+        for line, app in enumerate(checkouts, start=1):
+            self.assertIn(
+                f"| `README.md` | {line} | `app/{app}/AGENTS.md` | Target belongs to a separate app repository",
+                report,
+            )
+            self.write_fixture(f"app/{app}/AGENTS.md", f"# {app}\n")
 
-        self.assertIn("| `README.md` | 1 | `app/backend/AGENTS.md` |", report)
-        self.assertIn("| `README.md` | 2 | `app/frontend/AGENTS.md` |", report)
-
-        self.write_fixture("app/backend/AGENTS.md", "# Backend\n")
-        self.write_fixture("app/frontend/AGENTS.md", "# Frontend\n")
-        self.assertIn("No broken local links found.", self.run_audit(0, "--strict"))
+        self.assertEqual(self.run_audit(0, "--strict"), report)
 
     def test_rejects_a_local_wiki_link_even_when_the_target_exists(self):
         self.write_fixture("README.md", "[Wiki](matchuri.wiki/Home.md)\n")
@@ -90,19 +90,19 @@ class DocsGovernanceTest(unittest.TestCase):
         self.assertIn("| `README.md` | 1 | `[Wiki](matchuri.wiki/Home.md)` |", report)
         self.assertIn("No broken local links found.", report)
 
-    def test_currently_accepts_an_existing_link_outside_the_root(self):
+    def test_warns_for_a_link_outside_the_root_regardless_of_target_existence(self):
         self.write_fixture("README.md", "[Sibling](../sibling.md)\n")
+        report = self.run_audit(0, "--strict")
+
+        self.assertIn("| `README.md` | 1 | `../sibling.md` | Target is outside the repository root |", report)
+        self.assertIn("No broken local links found.", report)
         (self.workspace / "sibling.md").write_text("# Fixture sibling\n", encoding="utf-8")
+
+        self.assertEqual(self.run_audit(0, "--strict"), report)
+
+    def test_warns_for_a_url_encoded_reference_outside_the_root(self):
+        self.write_fixture("README.md", "[Sibling](/%2e%2e/sibling.md)\n")
 
         report = self.run_audit(0, "--strict")
 
-        self.assertIn("No forbidden tracked links found.", report)
-        self.assertIn("No broken local links found.", report)
-
-    def test_reports_a_missing_link_outside_the_root_as_broken(self):
-        self.write_fixture("README.md", "[Sibling](../sibling.md)\n")
-
-        report = self.run_audit(1, "--strict")
-
-        self.assertIn("| `README.md` | 1 | `../sibling.md` |", report)
-        self.assertIn("No forbidden tracked links found.", report)
+        self.assertIn("| `README.md` | 1 | `/%2e%2e/sibling.md` | Target is outside the repository root |", report)
