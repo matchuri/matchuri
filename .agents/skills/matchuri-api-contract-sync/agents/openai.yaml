@@ -1,4 +1,4 @@
 interface:
-  display_name: "Matchuri API Contract Sync"
-  short_description: "Keep backend and frontend API contracts aligned"
-  default_prompt: "Use $matchuri-api-contract-sync to check and synchronize Matchuri backend and frontend API contracts."
+  display_name: "Matchuri FE Consumer Contract Audit"
+  short_description: "Compare backend APIs with frontend consumers"
+  default_prompt: "Use $matchuri-api-contract-sync to compare Matchuri backend APIs with frontend consumers and report follow-up for the frontend owner."
